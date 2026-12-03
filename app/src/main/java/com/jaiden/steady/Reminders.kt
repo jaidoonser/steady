@@ -27,6 +27,7 @@ object Reminders {
     const val CHANNEL = "reminders"
     const val ACTION_FIRE = "com.jaiden.steady.FIRE"
     const val ACTION_SNOOZE = "com.jaiden.steady.SNOOZE"
+    const val ACTION_DONE = "com.jaiden.steady.DONE"
     private const val SNOOZE_MIN = 15L
 
     fun ensureChannel(c: Context) {
@@ -354,6 +355,13 @@ object Reminders {
         val openPi = PendingIntent.getActivity(c, notifId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val snooze = Intent(c, AlarmReceiver::class.java).setAction(ACTION_SNOOZE).putExtra("key", key)
         val snoozePi = PendingIntent.getBroadcast(c, notifId, snooze, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // "Done" ticks it off without opening the app, unless the tick needs something only the app can do:
+        // a proof photo, or a Fresh eyes check that has its own questions
+        val tool = t.optString("tool", "")
+        val canTick = !photoNeeded(root, date) && tool != "fresh" && tool != "freshfollow"
+        val done = Intent(c, AlarmReceiver::class.java).setAction(ACTION_DONE)
+            .putExtra("key", key).putExtra("taskId", taskId).putExtra("date", date).putExtra("slot", slot)
+        val donePi = PendingIntent.getBroadcast(c, notifId, done, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif)
@@ -365,9 +373,63 @@ object Reminders {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(openPi)
+            .apply { if (canTick) addAction(0, if (tough) "✓ Done my bit" else "✓ Done", donePi) }
             .addAction(0, "Snooze $SNOOZE_MIN min", snoozePi)
             .build()
         notify(c, notifId, n)
+    }
+
+    private fun photoNeeded(root: JSONObject, date: String): Boolean {
+        val s = root.optJSONObject("settings") ?: return false
+        if (s.optBoolean("photoProof", false)) return true
+        val off = s.optString("photoOffFrom", "")
+        return off.isNotEmpty() && off != "null" && date < off
+    }
+
+    /** "Done" on a reminder: record the tick in the saved data, the same shape the app saves it in. */
+    fun onDone(c: Context, i: Intent) {
+        val key = i.getStringExtra("key") ?: return
+        val taskId = i.getStringExtra("taskId") ?: return
+        val date = i.getStringExtra("date") ?: return
+        val slot = i.getStringExtra("slot") ?: return
+        c.getSystemService(NotificationManager::class.java)?.cancel(key.hashCode())
+        c.getSharedPreferences("snooze", Context.MODE_PRIVATE).edit().remove(key).apply()
+        var ticked = false
+        var tough = false
+        try {
+            synchronized(Store) {
+                val raw = Store.load(c)
+                if (raw.isNotBlank()) {
+                    val root = JSONObject(raw)
+                    val t = findById(root.optJSONArray("tasks"), taskId)
+                    if (t != null && key !in doneKeys(root)) {
+                        tough = t.optBoolean("tough", false)
+                        val now = LocalDateTime.now()
+                        val today = now.toLocalDate().toString()
+                        val at = now.withNano(0).toString().let { if (it.length == 16) "$it:00" else it }
+                        val comp = JSONObject()
+                            .put("id", java.lang.Long.toString(System.currentTimeMillis(), 36) + "n" + (1000..9999).random())
+                            .put("taskId", taskId).put("date", date).put("slot", slot).put("at", at)
+                            .put("note", "").put("via", "notification")
+                        if (date < today) comp.put("late", true)
+                        if (date > today) comp.put("early", true)
+                        val comps = root.optJSONArray("completions") ?: JSONArray().also { root.put("completions", it) }
+                        comps.put(comp)
+                        // a tough task that was half-way through its guided steps is finished now
+                        root.optJSONObject("tough")?.remove("$taskId|$date|$slot")
+                        Store.save(c, root.toString())
+                        ticked = true
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("Steady", "done from notification failed", e)
+        }
+        if (ticked) {
+            android.widget.Toast.makeText(c, if (tough) "Done for today 🌿" else "Ticked off ✓", android.widget.Toast.LENGTH_SHORT).show()
+            MainActivity.live?.get()?.js("window.reloadData && window.reloadData()")
+        }
+        rescheduleAll(c)
     }
 
     private fun fireAppt(c: Context, root: JSONObject, i: Intent) {

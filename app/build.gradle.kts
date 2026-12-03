@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = vCode
-        versionName = "1.0.$vCode"
+        versionName = "2.0.$vCode"
     }
 
     // The signing key is NOT in this repo. Official builds are signed privately; set STEADY_KEYSTORE etc. to sign your own.

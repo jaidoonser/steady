@@ -8,6 +8,36 @@ import java.io.File
 /** The bits of Android the app screen (index.html) can call, as window.Android.* */
 class Bridge(private val a: MainActivity) {
 
+    // ---------- shout us a coffee (see Coffee.kt in the play / github folders) ----------
+    @JavascriptInterface
+    fun coffeeMode(): String = Coffee.MODE
+
+    @JavascriptInterface
+    fun coffeeUrl(): String = Coffee.URL
+
+    @JavascriptInterface
+    fun coffeeLoad() {
+        a.runOnUiThread { Coffee.load(a) }
+    }
+
+    @JavascriptInterface
+    fun coffeeBuy(id: String) {
+        a.runOnUiThread { Coffee.buy(a, id) }
+    }
+
+    /** Opens the tip page in the browser. Only the GitHub build has one. */
+    @JavascriptInterface
+    fun openUrl(url: String) {
+        if (Coffee.MODE != "link" || url.isEmpty() || url != Coffee.URL) return
+        a.runOnUiThread {
+            try {
+                a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            } catch (e: Exception) {
+                a.toast("No web browser found")
+            }
+        }
+    }
+
     @JavascriptInterface
     fun loadData(): String = Store.load(a)
 
@@ -91,6 +121,10 @@ class Bridge(private val a: MainActivity) {
 
     @JavascriptInterface
     fun appVersion(): String = BuildConfig.VERSION_NAME
+
+    /** "github", "play" or "preview": which build this is */
+    @JavascriptInterface
+    fun flavor(): String = BuildConfig.FLAVOR
 
     @JavascriptInterface
     fun stepsStatus(): String = Steps.statusJson(a).toString()

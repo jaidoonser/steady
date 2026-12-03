@@ -10,6 +10,7 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             Reminders.ACTION_FIRE -> { Reminders.onFire(context, intent); Widgets.updateAll(context) }
             Reminders.ACTION_SNOOZE -> Reminders.onSnooze(context, intent)
+            Reminders.ACTION_DONE -> { Reminders.onDone(context, intent); Widgets.updateAll(context) }
             Steps.ACTION_SAMPLE -> {
                 val pending = goAsync()
                 Steps.sample(context) {

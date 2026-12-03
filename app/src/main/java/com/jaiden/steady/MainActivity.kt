@@ -57,6 +57,8 @@ class MainActivity : Activity() {
     private var player: MediaPlayer? = null
 
     companion object {
+        /** the running screen, so a tick from a notification can refresh it straight away */
+        var live: java.lang.ref.WeakReference<MainActivity>? = null
         private const val REQ_CAM = 11
         private const val REQ_EXPORT = 12
         private const val REQ_IMPORT = 13
@@ -69,6 +71,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        live = java.lang.ref.WeakReference(this)
         Reminders.ensureChannel(this)
 
         web = WebView(this)
@@ -166,6 +169,12 @@ class MainActivity : Activity() {
         setIntent(intent)
         handleIntent(intent)
         deliverOpen()
+    }
+
+    override fun onDestroy() {
+        if (live?.get() === this) live = null
+        Coffee.end()
+        super.onDestroy()
     }
 
     override fun onPause() {
