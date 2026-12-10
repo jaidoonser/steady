@@ -80,6 +80,10 @@ input,select,textarea{font:inherit;color:inherit}
 .moodcard{padding:12px 14px}.mc-q{font-weight:700;font-size:15px}.moodcard .moods{margin-top:8px}
 .foldbtn{display:block;width:100%;text-align:center;font-size:13px;font-weight:700;color:var(--coral);padding:10px 0 0;margin-top:8px;border-top:1px solid var(--line)}
 .banner.sun{background:var(--sunSoft);color:#4E4580}
+.wtchips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.wtchips .chip{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap}
+.wtpick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;margin-top:10px;border-radius:18px;background:#fff;border:1.5px solid var(--line)}
+.wtpick .big{font-size:28px}.wtpick .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wtpick b{font-size:16px}
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted);padding:4px 6px;font-weight:600;flex:1}
@@ -1212,7 +1216,9 @@ function renderComplete(){
   }
   if(t.type==='breathe'){
     const md=moodFor(todayK());
-    html+=`<button class="banner ${md&&md.score<=2?'':'sun'}" style="margin:14px 0 0" onclick="wtStart(CF.o)">🧭 <span><b>Feeling down?</b> Work through it first, then breathe.</span></button>`;
+    if(WT3)html+=`<div class="banner ${md&&md.score<=2?'':'sun'}" style="margin:14px 0 0;display:block"><div class="row" style="gap:10px;align-items:center">🧭 <span><b>Feeling down, stressed or anxious?</b> Work through it first, then breathe.</span></div>
+      <div class="wtchips">${['down','stressed','anxious'].map(k=>`<button class="chip" onclick="wtStart(CF.o,'${k}')">${WT_MODES[k].emoji} ${WT_MODES[k].name}</button>`).join('')}</div></div>`;
+    else html+=`<button class="banner ${md&&md.score<=2?'':'sun'}" style="margin:14px 0 0" onclick="wtStart(CF.o)">🧭 <span><b>Feeling down?</b> Work through it first, then breathe.</span></button>`;
     html+=breathWidget('cf');
   }
   const wkOn=walkCounting(t),wk=wkOn?walkFor(o):null;
@@ -1536,26 +1542,54 @@ function viewGiven(id){
 }
 
 /* ---------- Work through it ---------- */
-const WT_PROMPTS=[
- ['Say it out loud','What\'s bothering you? Say it out loud, just as it comes. It doesn\'t need to make sense yet.'],
- ['Again, more specific','Say it again, but narrower. What exactly is the problem? Leave out the extra noise.'],
- ['One thing, about you','Last time. Make it one single thing, and make it about you. Try starting with "The problem for me is…"']];
+const WT3=true; // feeling down / stressed / anxious versions (live for everyone from 2.0.75)
+const WT_MODES={
+ down:{emoji:'😔',name:'Down',sub:'Flat, sad or heavy',title:'Lift a low moment',
+  intro:'Say how it feels, then say what\'s true. Then breathe.',
+  steps:[['Say how it feels','What\'s weighing on you? Say it out loud, just as it comes. It doesn\'t need to make sense.','It feels like…'],
+   ['Now, the truth','Say it the way a good mate would. What\'s actually true about you and this?','The truth is…']],
+  breathP:'Well done. Now let your body catch up.',pat:'box',projPh:'e.g. Feeling more like myself'},
+ stressed:{emoji:'😣',name:'Stressed',sub:'Too much on, under pressure',title:'Work through it',
+  intro:'Say what\'s stressing you, then strip it back to what\'s true. Then breathe.',
+  steps:[['Say what it is','What\'s stressing you? Say it out loud, just as it comes. It doesn\'t need to make sense yet.','What\'s stressing me is…'],
+   ['Now, the truth','Strip it back. What\'s actually true here, and which part of it is in your hands?','The truth is…']],
+  breathP:'You\'ve said it and found what\'s true. Now let your body catch up.',pat:'box',projPh:'e.g. Get on top of the bills',
+  // the original version (builds without WT3)
+  prompts:[['Say it out loud','What\'s bothering you? Say it out loud, just as it comes. It doesn\'t need to make sense yet.'],
+   ['Again, more specific','Say it again, but narrower. What exactly is the problem? Leave out the extra noise.'],
+   ['One thing, about you','Last time. Make it one single thing, and make it about you. Try starting with "The problem for me is…"']],
+  labels:['1. Said it','2. More specific','3. One thing, about me','My solution']},
+ anxious:{emoji:'😟',name:'Anxious',sub:'Worried, on edge, mind racing',title:'Untangle a worry',
+  intro:'Name the worry, then check it against what\'s true right now. Then slow your breathing down.',
+  steps:[['Name the worry','What are you worried might happen? Say it out loud, just as it comes.','I\'m worried that…'],
+   ['Now, the truth','Leave the what-ifs for a moment. Right now, today, what do you actually know?','Right now, I know…']],
+  breathP:'Now slow it down. Breathing out for longer than you breathe in helps your body settle.',pat:'calm',projPh:'e.g. The presentation on Friday'}};
+const WT_PROMPTS=WT_MODES.stressed.prompts;
+function wtM(m){return WT_MODES[m]||WT_MODES.stressed}
+function wt2(){return WT&&WT.v===2}
+function wtChoose(o){
+  openSheet(`<h3>🧭 Work through it</h3><p class="small muted" style="margin-top:-6px">How are you feeling right now?</p>
+   ${['down','stressed','anxious'].map(k=>{const M=WT_MODES[k];return `<button class="wtpick" onclick="wtStart(${o?'CF.o':'null'},'${k}')"><span class="big">${M.emoji}</span><span class="grow"><b>${M.name}</b><span class="tiny muted">${M.sub}</span></span><span class="muted">›</span></button>`}).join('')}
+   <div class="btns"><button class="btn ghost" onclick="closeSheet()">Not now</button></div>`);
+}
 let WT=null,REC=null,WT_PENDING=false;
 function nowStamp(){const n=new Date();return dk(n)+'T'+pad(n.getHours())+':'+pad(n.getMinutes())}
-function wtStart(o){
+function wtStart(o,mode){
+  if(WT3&&!mode){wtChoose(o);return}
   closeSheet();
-  WT={id:uid(),date:todayK(),at:nowStamp(),rounds:[0,1,2].map(()=>({audioId:'',text:''})),sol:{audioId:'',text:''},step:0,o:o||null,done:false};
+  if(WT3)WT={id:uid(),v:2,date:todayK(),at:nowStamp(),mode:WT_MODES[mode]?mode:'stressed',rounds:[0,1].map(()=>({audioId:'',text:''})),sol:{audioId:'',text:''},step:0,o:o||null,done:false};
+  else WT={id:uid(),date:todayK(),at:nowStamp(),rounds:[0,1,2].map(()=>({audioId:'',text:''})),sol:{audioId:'',text:''},step:0,o:o||null,done:false};
   renderWT(false);
 }
-function wtSlot(){return WT.step<3?WT.rounds[WT.step]:WT.sol}
+function wtSlot(){return wt2()?WT.rounds[Math.min(WT.step,1)]:WT.step<3?WT.rounds[WT.step]:WT.sol}
 function wtHas(){return WT.rounds.some(r=>r.audioId||r.text.trim())||WT.sol.audioId||WT.sol.text.trim()}
 function wtPersist(){
   if(!WT||!wtHas())return;
-  const rec={id:WT.id,date:WT.date,at:WT.at,rounds:WT.rounds,sol:WT.sol,done:WT.done};
+  const rec={id:WT.id,date:WT.date,at:WT.at,rounds:WT.rounds,sol:WT.sol,done:WT.done};if(wt2()){rec.v=2;rec.mode=WT.mode}
   const i=S.data.wt.findIndex(x=>x.id===WT.id);if(i>=0)S.data.wt[i]=rec;else S.data.wt.push(rec);
   save();
 }
-function wtDots(){const L=['1','2','3','Solve','Breathe'];return `<div class="row" style="gap:5px;margin:-6px 0 12px;flex-wrap:wrap">${L.map((l,i)=>`<span class="pill ${i<WT.step?'p-done':i===WT.step?'p-due':'p-up'}">${i<WT.step?'✓ ':''}${l}</span>`).join('')}</div>`}
+function wtDots(){const L=wt2()?['Say it','The truth','Breathe']:['1','2','3','Solve','Breathe'];return `<div class="row" style="gap:5px;margin:-6px 0 12px;flex-wrap:wrap">${L.map((l,i)=>`<span class="pill ${i<WT.step?'p-done':i===WT.step?'p-due':'p-up'}">${i<WT.step?'✓ ':''}${l}</span>`).join('')}</div>`}
 function hearLink(r,label){if(!r||(!r.audioId&&!r.text))return '';return `<div class="tiny muted" style="margin-bottom:8px">${label}: ${r.text?'“'+esc(r.text)+'” ':''}${r.audioId?`<button class="tiny" style="color:var(--coral);text-decoration:underline;padding:0" onclick="playA('${r.audioId}')">▶ hear it</button>`:''}</div>`}
 function recBox(slot){
   const on=REC&&REC.on;
@@ -1563,13 +1597,27 @@ function recBox(slot){
   if(on)h+=`<button class="recbtn on" onclick="recStop()">■</button><div style="margin-top:10px;font-weight:700" id="rect">Recording… 0:00</div><div class="tiny muted">Tap to stop</div>`;
   else if(slot.audioId)h+=`<div style="font-size:30px">🎙️</div><div class="small" style="margin:4px 0 10px">Recorded</div><div class="row" style="justify-content:center;gap:10px"><button class="btn sm sec2" onclick="playA('${slot.audioId}')">▶ Play back</button><button class="btn sm ghost" onclick="recStart()">Re-record</button></div>`;
   else h+=`<button class="recbtn" onclick="recStart()">🎙️</button><div style="margin-top:10px;font-weight:700">Tap to record</div><div class="tiny muted">Say it out loud</div>`;
-  h+=`</div><label class="f">Or write it down too (optional)</label><textarea class="inp" rows="3" oninput="wtSlot().text=this.value;wtReady()" placeholder="${WT.step<3?'The problem is…':'One thing I can do is…'}">${esc(slot.text)}</textarea>`;
+  h+=`</div><label class="f">Or write it down too (optional)</label><textarea class="inp" rows="3" oninput="wtSlot().text=this.value;wtReady()" placeholder="${wt2()?wtM(WT.mode).steps[Math.min(WT.step,1)][2]:WT.step<3?'The problem is…':'One thing I can do is…'}">${esc(slot.text)}</textarea>`;
   return h;
 }
-function wtReady(){const b=document.getElementById('wtn');if(!b||!WT||WT.step>=4)return;const sl=wtSlot();b.disabled=!((sl.audioId||sl.text.trim())&&!(REC&&REC.on))}
+function wtReady(){const b=document.getElementById('wtn');if(!b||!WT||WT.step>=(wt2()?2:4))return;const sl=wtSlot();b.disabled=!((sl.audioId||sl.text.trim())&&!(REC&&REC.on))}
 function renderWT(keep=true){
   if(!WT)return;
   const st=WT.step;
+  if(wt2()){
+    const M=wtM(WT.mode);
+    let h=`<h3>🧭 ${M.title}</h3>`+wtDots();
+    if(st===0)h+=`<p class="small muted" style="margin-top:0">${esc(M.intro)}</p>`;
+    if(st<2){
+      const [t,p]=M.steps[st];
+      h+=`<div class="serif" style="font-size:20px;margin:4px 0 4px">${st+1}. ${t}</div><p class="small" style="margin-top:0">${esc(p)}</p>`;
+      if(st>0)h+=hearLink(WT.rounds[0],'You said');
+      h+=recBox(WT.rounds[st]);
+    } else h+=`<div class="serif" style="font-size:20px;margin:4px 0 4px">Now breathe</div><p class="small" style="margin-top:0">${esc(M.breathP)}</p>`+hearLink(WT.rounds[1],'The truth')+breathWidget('wt',M.pat);
+    h+=`<div class="btns">${st<2?`<button class="btn" id="wtn" onclick="wtNext()">${st<1?'Next':'On to breathing'}</button>`:`<button class="btn" onclick="wtFinish()">Finish${WT.o?' and tick off':''}</button>`}
+      ${st>0?`<button class="btn ghost" onclick="wtBack()">Back</button>`:`<button class="btn ghost" onclick="closeSheet()">Not now</button>`}</div>`;
+    openSheet(h,wtCleanup,keep);wtReady();return;
+  }
   let h=`<h3>🧭 Work through it</h3>`+wtDots();
   if(st===0)h+=`<p class="small muted" style="margin-top:0">Get it out of your head. Say the problem out loud three times, each time more specific and more about you. Then find one thing you can do. Then breathe.</p>`;
   if(st<3){
@@ -1636,19 +1684,58 @@ function wtToTask(){
 }
 function wtFinish(){
   WT.done=true;wtPersist();
-  const o=WT.o;WT=null;closeSheet();
+  const o=WT.o,v2=wt2(),wid=WT.id;WT=null;closeSheet();
+  if(v2){
+    if(o&&!findComp(o.task.id,o.date,o.slot)&&!photoRequired(o.date))S.data.completions.push({id:uid(),taskId:o.task.id,date:o.date,slot:o.slot,at:nowStamp()+':00',photoId:null,note:'Worked through it first'});
+    save();render();
+    if(o&&!findComp(o.task.id,o.date,o.slot)&&photoRequired(o.date)){openComplete(o);return}
+    if(S.data.wt.some(x=>x.id===wid))wtWrap(wid);else toast('Well done. That took guts 🌿');
+    return;
+  }
   if(o&&!findComp(o.task.id,o.date,o.slot)){
     if(photoRequired(o.date)){openComplete(o);return}
     S.data.completions.push({id:uid(),taskId:o.task.id,date:o.date,slot:o.slot,at:nowStamp()+':00',photoId:null,note:'Worked through it first'});save();
   }
   render();toast('Well done. That took guts 🌿');
 }
+function wtWrap(id,again){
+  const w=S.data.wt.find(x=>x.id===id);if(!w)return;const M=wtM(w.mode);
+  openSheet(`${again?`<h3>📓 Work through it</h3>`:`<div style="text-align:center;font-size:40px;margin-top:4px">🌿</div><h3 style="text-align:center">Nice work</h3>
+    <p class="small muted" style="text-align:center;margin-top:-6px">You said it, found what's true, and slowed down. That takes guts.</p>`}
+   <div class="card" style="margin-top:14px"><div class="serif" style="font-size:19px">Want to work through it?</div>
+    <p class="small muted" style="margin:4px 0 10px">Turn it into a project and break it into small steps, at your own pace. No reminders unless you want them.</p>
+    ${hearLink(w.rounds[0],'You said')}
+    <label class="f">Call it</label><input class="inp" id="wtpn" maxlength="60" value="" placeholder="${esc(M.projPh)}">
+    <button class="btn" style="margin-top:12px" onclick="wtToProject('${w.id}')">📓 Make it a project</button></div>
+   <div class="btns"><button class="btn ghost" onclick="closeSheet()">${again?'Close':'Done for now'}</button></div>`);
+}
+function wtToProject(id){
+  const w=S.data.wt.find(x=>x.id===id);if(!w)return;const M=wtM(w.mode);
+  const el=document.getElementById('wtpn'),name=((el&&el.value)||'').trim();
+  if(!name){if(el){el.focus();toast('Give it a short name first')}return}
+  const p={id:uid(),name:name.slice(0,60),emoji:'🧭',why:'',created:todayK(),items:[],notes:[],files:[],wt:w.id};
+  const said=(w.rounds[0].text||'').trim(),truth=(w.rounds[1].text||'').trim();
+  if(said||truth)p.notes.push({id:uid(),at:w.at,text:[said?M.steps[0][0]+': '+said:'',truth?'The truth: '+truth:''].filter(Boolean).join('\n')});
+  S.data.projects.push(p);w.project=p.id;
+  S.proj=p.id;S.tab='plan';S.planSeg='projects';S.reorder=null;
+  save();closeSheet();window.scrollTo(0,0);render();toast('Now add your first small step');
+}
 function wtView(id){
   const w=S.data.wt.find(x=>x.id===id);if(!w)return;
+  if(w.v===2){
+    const M=wtM(w.mode),pr=w.project&&(S.data.projects||[]).find(p=>p.id===w.project);
+    const row2=(lbl,r)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="tiny muted" style="font-weight:700">${lbl}</div>
+      ${r.text?`<div style="margin:3px 0">${esc(r.text)}</div>`:''}${r.audioId?`<button class="btn sm sec2" style="margin-top:6px" onclick="playA('${r.audioId}')">▶ Play</button>`:''}${!r.text&&!r.audioId?'<div class="small muted">–</div>':''}</div>`;
+    openSheet(`<h3>${M.emoji} ${esc(M.title)}</h3><div class="muted small" style="margin-top:-8px">${relDay(w.date)} · ${fmtTime(w.at.slice(11,16))}${w.done?'':' · unfinished'}</div>
+     ${row2(M.steps[0][0],w.rounds[0])}${row2('The truth',w.rounds[1])}
+     <div class="btns">${pr?`<button class="btn" onclick="closeSheet();S.proj='${pr.id}';S.tab='plan';S.planSeg='projects';window.scrollTo(0,0);render()">📓 Open the project</button>`:`<button class="btn sec2" onclick="wtWrap('${w.id}',true)">📓 Make it a project</button>`}
+      <button class="btn ghost" onclick="closeSheet()">Close</button><button class="btn danger" onclick="wtDel('${w.id}')">Delete</button></div>`,()=>{try{BR&&BR.stopAudio()}catch(e){}});
+    return;
+  }
   const row=(lbl,r)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="tiny muted" style="font-weight:700">${lbl}</div>
     ${r.text?`<div style="margin:3px 0">${esc(r.text)}</div>`:''}${r.audioId?`<button class="btn sm sec2" style="margin-top:6px" onclick="playA('${r.audioId}')">▶ Play</button>`:''}${!r.text&&!r.audioId?'<div class="small muted">–</div>':''}</div>`;
   openSheet(`<h3>🧭 ${relDay(w.date)}</h3><div class="muted small" style="margin-top:-8px">${fmtTime(w.at.slice(11,16))}${w.done?'':' · unfinished'}</div>
-   ${row('1. Said it',w.rounds[0])}${row('2. More specific',w.rounds[1])}${row('3. One thing, about me',w.rounds[2])}${row('My solution',w.sol)}
+   ${(L=>row(L[0],w.rounds[0])+row(L[1],w.rounds[1])+row(L[2],w.rounds[2])+row(L[3],w.sol))(WT_MODES.stressed.labels)}
    <div class="btns"><button class="btn ghost" onclick="closeSheet()">Close</button><button class="btn danger" onclick="wtDel('${w.id}')">Delete</button></div>`,()=>{try{BR&&BR.stopAudio()}catch(e){}});
 }
 function wtDel(id){
@@ -1760,8 +1847,13 @@ function mantraCard(){
 }
 /* breathing: box breathing 4-4-4-4 */
 let BT=null;
-function breathWidget(key){
-  return `<div class="card" style="margin-top:14px"><div class="breath"><div class="orb" id="orb"></div><div class="lbl" id="blbl"><b>Box breathing</b><span class="small">4 in · 4 hold · 4 out · 4 hold</span></div></div>
+const BREATH_PAT={
+ box:{name:'Box breathing',desc:'4 in · 4 hold · 4 out · 4 hold',ph:[['Breathe in',1,4],['Hold',1,4],['Breathe out',.55,4],['Hold',.55,4]]},
+ calm:{name:'Slow breathing',desc:'4 in · 6 out',ph:[['Breathe in',1,4],['Breathe out',.55,6]]}};
+let BPAT='box';
+function breathWidget(key,pat){
+  BPAT=BREATH_PAT[pat]?pat:'box';const BP=BREATH_PAT[BPAT];
+  return `<div class="card" style="margin-top:14px"><div class="breath"><div class="orb" id="orb"></div><div class="lbl" id="blbl"><b>${BP.name}</b><span class="small">${BP.desc}</span></div></div>
     <div class="chips" style="justify-content:center;margin-bottom:10px">${[2,4,6].map(r=>`<button class="chip ${(S.br||4)===r?'on':''}" onclick="S.br=${r};document.querySelectorAll('.brr').forEach(b=>b.classList.remove('on'));this.classList.add('on')" >${r} rounds</button>`).join('').replace(/class="chip/g,'class="brr chip')}</div>
     <button class="btn sec2" id="bgo" onclick="breathStart()">Start</button></div>`;
 }
@@ -1770,15 +1862,15 @@ function breathStart(){
   breathStop();
   const orb=document.getElementById('orb'),lbl=document.getElementById('blbl'),go=document.getElementById('bgo');
   if(!orb)return;
-  const phases=[['Breathe in',1],['Hold',1],['Breathe out',.55],['Hold',.55]];
-  const rounds=S.br||4;let step=0,sec=4;
+  const phases=BREATH_PAT[BPAT].ph,n=phases.length;
+  const rounds=S.br||4;let step=0,sec=phases[0][2];
   go.disabled=true;go.textContent='Breathing…';
-  const show=()=>{const [name,sc]=phases[step%4];orb.style.transform=`scale(${sc})`;lbl.innerHTML=`<b>${name}</b><span>${sec}</span><div class="tiny">Round ${Math.floor(step/4)+1} of ${rounds}</div>`};
+  const show=()=>{const [name,sc,len]=phases[step%n];orb.style.transitionDuration=len+'s';orb.style.transform=`scale(${sc})`;lbl.innerHTML=`<b>${name}</b><span>${sec}</span><div class="tiny">Round ${Math.floor(step/n)+1} of ${rounds}</div>`};
   show();
   BT=setInterval(()=>{
     if(!document.getElementById('orb')){breathStop();return}
     sec--;
-    if(sec<=0){step++;sec=4;if(step>=rounds*4){breathStop();orb.style.transform='scale(.75)';lbl.innerHTML='<b>Nice.</b><span class="small">Notice how you feel.</span>';go.disabled=false;go.textContent='Go again';return}}
+    if(sec<=0){step++;sec=phases[step%n][2];if(step>=rounds*n){breathStop();orb.style.transitionDuration='4s';orb.style.transform='scale(.75)';lbl.innerHTML='<b>Nice.</b><span class="small">Notice how you feel.</span>';go.disabled=false;go.textContent='Go again';return}}
     show();
   },1000);
 }
@@ -1829,8 +1921,9 @@ function journalItems(kind){
   const out=[];
   if(kind==='all'||kind==='mood')S.data.moods.filter(m=>m.note).forEach(m=>out.push({kind:'mood',date:m.date,sort:m.at||m.date,icon:MOODS[m.score-1],text:esc(m.note),tap:`viewCheckin('${m.date}')`}));
   if(kind==='all'||kind==='journal')S.data.journal.forEach(j=>out.push({kind:'journal',date:j.date,sort:j.date+'T99'+j.id,icon:'✍️',text:esc(j.text),tap:`editJournal('${j.id}')`}));
-  if(kind==='all'||kind==='wt')S.data.wt.forEach(w=>{const prob=w.rounds[2].text||w.rounds[1].text||w.rounds[0].text,sol=w.sol.text,voice=w.rounds.some(r=>r.audioId)||w.sol.audioId;
-    out.push({kind:'wt',date:w.date,sort:w.at,icon:'🧭',extra:(voice?' · 🎙️':'')+(w.done?'':' · unfinished'),text:sol?'<b>Plan:</b> '+esc(sol):prob?esc(prob):'Voice notes',tap:`wtView('${w.id}')`})});
+  if(kind==='all'||kind==='wt')S.data.wt.forEach(w=>{const R=w.rounds||[],tx=i=>(R[i]&&R[i].text)||'',sol=(w.sol&&w.sol.text)||'',voice=R.some(r=>r&&r.audioId)||(w.sol&&w.sol.audioId);
+    const prob=w.v===2?tx(0):tx(2)||tx(1)||tx(0),M=w.v===2?wtM(w.mode):null;
+    out.push({kind:'wt',date:w.date,sort:w.at,icon:M?M.emoji:'🧭',extra:(voice?' · 🎙️':'')+(w.project?' · 📓 project':'')+(w.done?'':' · unfinished'),text:sol?'<b>Plan:</b> '+esc(sol):prob?esc(prob):'Voice notes',tap:`wtView('${w.id}')`})});
   return out.sort((a,b)=>b.date.localeCompare(a.date)||String(b.sort).localeCompare(String(a.sort)));
 }
 function journalRows(items){
