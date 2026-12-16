@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steady: small steps, most days</title>
+<meta name="description" content="A free, private Android app for small daily steps, a calm breath, and help when you're down, stressed or anxious. No account, no ads, nothing leaves your phone.">
+<meta property="og:title" content="Steady: small steps, most days">
+<meta property="og:description" content="A free, private Android app for small daily steps, a calm breath, and help when you're down, stressed or anxious.">
+<meta property="og:image" content="https://jaidoonser.github.io/steady/img/home.webp">
+<meta name="theme-color" content="#5E8C83">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='26' fill='%235E8C83'/%3E%3Cpath fill='%23F4EBD0' d='M68,26a12,12 0 1,0 10,18a10,10 0 1,1 -10,-18z'/%3E%3Cpath fill='%23fff' d='M40,74C40,52 56,38 76,36C76,58 62,74 40,74z'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#F2F6F4;--ink:#22302D;--muted:#5F716C;--line:#DCE6E2;--sage:#5E8C83;--sageSoft:#DDEBE7}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(180deg,#DCEBE6 0,#EAF2EF 360px,var(--bg) 760px) no-repeat,var(--bg);line-height:1.55;font-size:17px}
+.serif{font-family:"Noto Serif",Georgia,"Times New Roman",serif;font-weight:600}
+.wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;gap:12px;padding:22px 0}
+header .logo{width:44px;height:44px;border-radius:12px;flex:none}
+header b{font-size:21px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:30px 0 50px}
+h1{font-size:clamp(40px,6vw,62px);line-height:1.05;margin:0 0 16px;letter-spacing:-.5px}
+.lead{font-size:20px;color:var(--muted);margin:0 0 26px;max-width:32em}
+.play{display:inline-flex;align-items:center;gap:12px;background:#1E2B28;color:#fff;text-decoration:none;padding:12px 24px 12px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(30,43,40,.25)}
+.play:hover{background:#2C3D39}
+.play svg{width:28px;height:28px;flex:none}
+.play small{display:block;font-size:12px;letter-spacing:.4px;opacity:.85;text-transform:uppercase}
+.play span{display:block;font-size:21px;font-weight:650;line-height:1.15}
+.meta{font-size:14px;color:var(--muted);margin-top:14px}
+.phone{width:min(290px,76vw);height:auto;border-radius:34px;border:9px solid #1E2B28;box-shadow:0 30px 60px rgba(30,60,55,.25);display:block;margin:0 auto;background:#fff}
+.private{background:linear-gradient(135deg,#E4F0EC,#ECE9F7);border-radius:26px;padding:30px 34px;margin-bottom:20px}
+.private h2{font-size:clamp(26px,4vw,34px);margin:0 0 14px}
+.private ul{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}
+.private li{display:flex;gap:10px}
+.note{background:#fff;border-left:4px solid #9C8FD0;border-radius:12px;padding:14px 18px;color:var(--muted);font-size:15px}
+.note b{color:var(--ink)}
+footer{padding:30px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:30px}
+a{color:var(--sage)}
+@media (max-width:800px){
+  .hero{grid-template-columns:1fr;text-align:center;padding-top:10px}
+  .lead{margin-left:auto;margin-right:auto}
+  .private ul{grid-template-columns:1fr}
+  .private{padding:24px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg class="logo" viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="26" fill="#5E8C83"/><path fill="#F4EBD0" d="M68,26a12,12 0 1,0 10,18a10,10 0 1,1 -10,-18z"/><path fill="#fff" d="M40,74C40,52 56,38 76,36C76,58 62,74 40,74z"/><path fill="#5E8C83" d="M43,72L72,40L73.5,41.3L44.5,73.3z"/><path fill="#CFE3DE" d="M30,80h48a2,2 0 0,1 0,4h-48a2,2 0 0,1 0,-4z"/><path fill="#CFE3DE" d="M38,88h32a2,2 0 0,1 0,4h-32a2,2 0 0,1 0,-4z"/></svg>
+  <b class="serif">Steady</b>
+</header>
+
+<div class="hero">
+  <div>
+    <h1 class="serif">Small steps,<br>most days.</h1>
+    <p class="lead">A free, calm Android app for small daily steps, a calm breath, and help when you're down, stressed or anxious.</p>
+    <a class="play" href="https://play.google.com/store/apps/details?id=com.jaiden.steady">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M4.2 2.6c-.3.3-.4.7-.4 1.2v16.4c0 .5.1.9.4 1.2l9.1-9.4z" opacity=".95"/><path fill="#CFE3DE" d="M16.4 15.1l-3.1-3.1-9.1 9.4c.4.4 1 .4 1.7 0z"/><path fill="#F4EBD0" d="M16.4 8.9L5.9 2.6c-.7-.4-1.3-.4-1.7 0l9.1 9.4z"/><path fill="#9FC7BD" d="M20 11l-3.6-2.1-3.1 3.1 3.1 3.1L20 13c.9-.5.9-1.5 0-2z"/></svg>
+      <div><small>Get it on</small><span>Google Play</span></div>
+    </a>
+    <div class="meta">Free · No account · No ads · Android 8+</div>
+  </div>
+  <img class="phone" src="img/home.webp" alt="Steady's home screen: your next small step, today's tasks, a mood check-in and your week" width="540" height="1169">
+</div>
+
+<section class="private">
+  <h2 class="serif">Yours, and only yours</h2>
+  <ul>
+    <li>🔒 <span>No account to sign up for</span></li>
+    <li>🚫 <span>No ads, no tracking</span></li>
+    <li>📱 <span>What you write stays on your phone</span></li>
+    <li>💚 <span>Free, with every feature</span></li>
+  </ul>
+  <p style="margin:0">Read the full <a href="privacy.html">privacy policy</a>.</p>
+</section>
+
+<div class="note"><b>Got Steady from this page before?</b> It keeps working. To move to the Google Play version, make a backup in Settings first, then restore it after you install from Google Play.</div>
+</div>
+
+<footer><div class="wrap">
+  Steady is a self-help tool, not medical care. If you're struggling, please talk to your GP or a counsellor. In a crisis, call your local emergency number or a crisis line (Lifeline <a href="tel:131114">13 11 14</a> in Australia).<br><br>
+  <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/jaidoonser/steady/issues">Get in touch</a>
+</div></footer>
+</body>
+</html>
